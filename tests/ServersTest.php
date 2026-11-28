@@ -1343,4 +1343,40 @@ class ServersTest extends TestCase
             return $request['parameters']['serverId'] === '67890';
         });
     }
+
+    /**
+     * Test that creating an image returns the new image next to the action
+     */
+    public function test_creating_an_image_returns_the_new_image(): void
+    {
+        $requests = [];
+        $responses = [
+            new Response(201, [], json_encode([
+                'image' => ['id' => 4711, 'type' => 'snapshot', 'status' => 'creating', 'description' => 'before deploy'],
+                'action' => ['id' => 13, 'command' => 'create_image', 'status' => 'running', 'progress' => 0, 'started' => '2026-11-28T10:00:00+00:00', 'finished' => null, 'resources' => [], 'error' => null],
+            ]) ?: ''),
+        ];
+        $client = $this->fakeClient($responses, $requests);
+
+        $response = $client->servers()->actions()->createImage('42', ['type' => 'snapshot', 'description' => 'before deploy']);
+
+        $this->assertSame(4711, $response->image()['id'] ?? null);
+        $this->assertSame(13, $response->action()->id());
+    }
+
+    /**
+     * Test that a fake image creation has an image and an action
+     */
+    public function test_a_fake_image_creation_has_an_image_and_an_action(): void
+    {
+        $requests = [];
+        $responses = [];
+        $client = $this->fakeClient($responses, $requests);
+
+        $response = $client->servers()->actions()->createImage('42', ['type' => 'snapshot', 'description' => 'nightly']);
+
+        $this->assertSame('nightly', $response->image()['description'] ?? null);
+        $this->assertSame('create_image', $response->action()->command());
+        $this->assertNull($client->servers()->actions()->powerOn('42')->image());
+    }
 }

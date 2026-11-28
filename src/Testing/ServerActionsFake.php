@@ -336,7 +336,7 @@ final class ServerActionsFake implements ResourceContract
             return ActionResponse::from($response, new CreateImageRequest($serverId, $parameters));
         }
 
-        return ActionResponse::fake(array_merge(['serverId' => $serverId], $parameters));
+        return ActionResponse::fake(array_merge(['serverId' => $serverId], $parameters, ['command' => 'create_image']));
     }
 
     /**

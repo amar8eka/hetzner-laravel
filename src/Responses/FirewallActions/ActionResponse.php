@@ -9,18 +9,33 @@ use Boci\HetznerLaravel\Responses\Response;
  * Firewall Action Response
  *
  * This response class represents the response from firewall actions
- * in the Hetzner Cloud API.
+ * in the Hetzner Cloud API. Applying, removing and setting rules answer
+ * with a list of actions (`actions`); retrieving one answers with `action`.
  */
 final class ActionResponse extends Response
 {
     /**
-     * Get the action data from the response.
+     * Get every action in the response.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function actions(): array
+    {
+        if (isset($this->data['actions'])) {
+            return array_values($this->data['actions']);
+        }
+
+        return isset($this->data['action']) ? [$this->data['action']] : [];
+    }
+
+    /**
+     * Get the action data from the response, or the first action of a list.
      *
      * @return array<string, mixed>
      */
     public function action(): array
     {
-        return $this->data['action'];
+        return $this->data['action'] ?? $this->actions()[0] ?? [];
     }
 
     /**
@@ -28,7 +43,7 @@ final class ActionResponse extends Response
      */
     public function id(): int
     {
-        return $this->data['action']['id'];
+        return $this->action()['id'];
     }
 
     /**
@@ -36,7 +51,7 @@ final class ActionResponse extends Response
      */
     public function command(): string
     {
-        return $this->data['action']['command'];
+        return $this->action()['command'];
     }
 
     /**
@@ -44,7 +59,7 @@ final class ActionResponse extends Response
      */
     public function status(): string
     {
-        return $this->data['action']['status'];
+        return $this->action()['status'];
     }
 
     /**
@@ -52,7 +67,7 @@ final class ActionResponse extends Response
      */
     public function progress(): int
     {
-        return $this->data['action']['progress'];
+        return $this->action()['progress'];
     }
 
     /**
@@ -60,7 +75,7 @@ final class ActionResponse extends Response
      */
     public function started(): string
     {
-        return $this->data['action']['started'];
+        return $this->action()['started'];
     }
 
     /**
@@ -68,7 +83,7 @@ final class ActionResponse extends Response
      */
     public function finished(): ?string
     {
-        return $this->data['action']['finished'] ?? null;
+        return $this->action()['finished'] ?? null;
     }
 
     /**
@@ -78,7 +93,7 @@ final class ActionResponse extends Response
      */
     public function resources(): array
     {
-        return $this->data['action']['resources'] ?? [];
+        return $this->action()['resources'] ?? [];
     }
 
     /**
@@ -88,7 +103,7 @@ final class ActionResponse extends Response
      */
     public function error(): ?array
     {
-        return $this->data['action']['error'] ?? null;
+        return $this->action()['error'] ?? null;
     }
 
     /**
@@ -102,23 +117,26 @@ final class ActionResponse extends Response
         $actionId = $parameters['actionId'] ?? '1';
         $command = $parameters['command'] ?? 'apply_to_resources';
 
-        $data = [
-            'action' => [
-                'id' => (int) $actionId,
-                'command' => $command,
-                'status' => 'success',
-                'progress' => 100,
-                'started' => '2023-01-01T12:00:00+00:00',
-                'finished' => '2023-01-01T12:00:01+00:00',
-                'resources' => [
-                    [
-                        'id' => (int) $firewallId,
-                        'type' => 'firewall',
-                    ],
+        $action = [
+            'id' => (int) $actionId,
+            'command' => $command,
+            'status' => 'success',
+            'progress' => 100,
+            'started' => '2023-01-01T12:00:00+00:00',
+            'finished' => '2023-01-01T12:00:01+00:00',
+            'resources' => [
+                [
+                    'id' => (int) $firewallId,
+                    'type' => 'firewall',
                 ],
-                'error' => null,
             ],
+            'error' => null,
         ];
+
+        // Like the API: changes answer with a list, retrieving with one action.
+        $data = in_array($command, ['apply_to_resources', 'remove_from_resources', 'set_rules'], true)
+            ? ['actions' => [$action]]
+            : ['action' => $action];
         $meta = new MetaInformation;
 
         return new self($data, $meta);

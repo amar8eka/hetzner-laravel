@@ -2,6 +2,13 @@
 
 All notable changes to `hetzner-laravel` will be documented in this file
 
+## Unreleased
+
+- fix: `loadBalancers()->actions()->addTarget()` and `removeTarget()` were named `addTarretrieve()` and `removeTarretrieve()`; the old names still work and are deprecated
+- fix: firewall `applyToResources()`, `removeFromResources()` and `setRules()` read the list of actions Hetzner returns; add `actions()` to get all of them
+- add `image()` to server action responses, so `createImage()` returns the new image
+- fake server actions now have an action, like real ones
+
 ## 1.0.3 - 2026-10-25
 
 - support Laravel 13
