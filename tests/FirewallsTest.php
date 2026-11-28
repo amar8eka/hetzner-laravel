@@ -1296,4 +1296,52 @@ final class FirewallsTest extends TestCase
         $this->assertRequestWasMade($requests, 'firewall_actions', 'remove_from_resources');
         $this->assertRequestWasMade($requests, 'firewalls', 'delete');
     }
+
+    /**
+     * Test that the list of actions Hetzner returns for firewall changes is read
+     */
+    public function test_firewall_changes_read_the_list_of_actions(): void
+    {
+        $action = fn (int $id, string $status) => [
+            'id' => $id,
+            'command' => 'apply_firewall',
+            'status' => $status,
+            'progress' => $status === 'success' ? 100 : 40,
+            'started' => '2026-11-28T10:00:00+00:00',
+            'finished' => null,
+            'resources' => [['id' => 42, 'type' => 'server']],
+            'error' => null,
+        ];
+
+        $requests = [];
+        $responses = [
+            new Response(201, [], json_encode(['actions' => [$action(13, 'running'), $action(14, 'success')]]) ?: ''),
+        ];
+        $client = $this->fakeClient($responses, $requests);
+
+        $response = $client->firewalls()->actions()->applyToResources('38', [
+            'apply_to' => [['type' => 'server', 'server' => ['id' => 42]]],
+        ]);
+
+        $this->assertCount(2, $response->actions());
+        $this->assertSame(14, $response->actions()[1]['id']);
+        $this->assertSame(13, $response->id());
+        $this->assertSame('running', $response->status());
+        $this->assertSame(40, $response->progress());
+    }
+
+    /**
+     * Test that fake firewall changes answer with a list of actions like the API
+     */
+    public function test_fake_firewall_changes_answer_with_a_list_of_actions(): void
+    {
+        $requests = [];
+        $responses = [];
+        $client = $this->fakeClient($responses, $requests);
+
+        $response = $client->firewalls()->actions()->setRules('1', ['rules' => []]);
+
+        $this->assertCount(1, $response->actions());
+        $this->assertSame('set_rules', $response->action()['command']);
+    }
 }
