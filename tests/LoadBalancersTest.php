@@ -1000,7 +1000,7 @@ final class LoadBalancersTest extends TestCase
             'use_private_ip' => false,
         ];
 
-        $response = $client->loadBalancers()->actions()->addTarretrieve($loadBalancerId, $parameters);
+        $response = $client->loadBalancers()->actions()->addTarget($loadBalancerId, $parameters);
 
         $this->assertInstanceOf(ActionResponse::class, $response);
         $this->assertInstanceOf(\Boci\HetznerLaravel\Responses\LoadBalancerActions\Action::class, $response->action());
@@ -1139,5 +1139,26 @@ final class LoadBalancersTest extends TestCase
         $this->assertEquals('running', $action->status());
 
         $this->assertRequestWasMade($requests, 'load_balancer_actions', 'disable_public_interface');
+    }
+
+    /**
+     * Test removing a target and the deprecated misspelled names
+     */
+    public function test_can_remove_a_target_and_the_old_names_still_work(): void
+    {
+        $requests = [];
+        $responses = [];
+        $client = $this->fakeClient($responses, $requests);
+
+        $target = ['type' => 'server', 'server' => ['id' => 1]];
+
+        $client->loadBalancers()->actions()->removeTarget('42', $target);
+        $client->loadBalancers()->actions()->addTarretrieve('42', $target);
+        $client->loadBalancers()->actions()->removeTarretrieve('42', $target);
+
+        $this->assertSame(
+            ['remove_target', 'add_target', 'remove_target'],
+            array_column($requests, 'method'),
+        );
     }
 }

@@ -196,7 +196,7 @@ final class LoadBalancerActionsFake implements ResourceContract
      *
      * @throws Throwable When a mock exception is provided
      */
-    public function addTarretrieve(string $loadBalancerId, array $parameters): ActionResponse
+    public function addTarget(string $loadBalancerId, array $parameters): ActionResponse
     {
         $this->requests[] = [
             'resource' => 'load_balancer_actions',
@@ -225,7 +225,7 @@ final class LoadBalancerActionsFake implements ResourceContract
      *
      * @throws Throwable When a mock exception is provided
      */
-    public function removeTarretrieve(string $loadBalancerId, array $parameters): ActionResponse
+    public function removeTarget(string $loadBalancerId, array $parameters): ActionResponse
     {
         $this->requests[] = [
             'resource' => 'load_balancer_actions',
@@ -474,5 +474,29 @@ final class LoadBalancerActionsFake implements ResourceContract
         }
 
         return ActionResponse::fake(['loadBalancerId' => $loadBalancerId, 'command' => 'disable_public_interface']);
+    }
+
+    /**
+     * Add a target to a Load Balancer.
+     *
+     * @deprecated Misspelled in 1.0.x, use addTarget() instead.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    public function addTarretrieve(string $loadBalancerId, array $parameters): ActionResponse
+    {
+        return $this->addTarget($loadBalancerId, $parameters);
+    }
+
+    /**
+     * Remove a target from a Load Balancer.
+     *
+     * @deprecated Misspelled in 1.0.x, use removeTarget() instead.
+     *
+     * @param  array<string, mixed>  $parameters
+     */
+    public function removeTarretrieve(string $loadBalancerId, array $parameters): ActionResponse
+    {
+        return $this->removeTarget($loadBalancerId, $parameters);
     }
 }
